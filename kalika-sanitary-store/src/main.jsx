@@ -1,0 +1,347 @@
+import React, { useEffect, useMemo, useState, createContext, useContext } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Search, ShoppingBag, UserRound, Menu, X, Phone, MessageCircle, MapPin, Droplets, ShieldCheck, Truck, Star, Plus, Minus, Trash2, LogOut, LayoutDashboard, Package, Users, ChevronRight, ArrowRight, Bath, Wrench, Mail, Lock, Heart, CheckCircle2, Download, Tag, Building2, ImagePlus } from 'lucide-react';
+import { supabase, isConfigured } from './supabase';
+import './style.css';
+
+const C = createContext(null); const useApp = () => useContext(C);
+const env = (k, f = '') => import.meta.env[k] || f;
+const demoProducts = [
+    { id: 'd1', name: 'Premium Ceramic Wash Basin', category: 'Wash Basins', price: 2499, description: 'Elegant white ceramic basin for a clean, modern bathroom.', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85', featured: true, in_stock: true },
+    { id: 'd2', name: 'Modern One-Piece Western Toilet', category: 'Toilets', price: 8999, description: 'Contemporary design with a smooth, easy-clean finish.', image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=900&q=85', featured: true },
+    { id: 'd3', name: 'Chrome Basin Mixer Tap', category: 'Faucets & Taps', price: 1599, description: 'Durable chrome finish mixer tap with a premium look.', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85', featured: true },
+    { id: 'd4', name: 'Rainfall Shower Set', category: 'Showers', price: 3299, description: 'Refreshing shower experience with a sleek chrome finish.', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85' },
+    { id: 'd5', name: 'Bathroom Accessory Set', category: 'Accessories', price: 1199, description: 'A coordinated set to keep your bathroom organised.', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=900&q=85' },
+    { id: 'd6', name: 'PVC Plumbing Pipe', category: 'Pipes & Fittings', price: 299, description: 'Reliable plumbing pipe for home installations.', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=900&q=85' }
+];
+const demoPlumbers = [];
+const demoOffers = [{ id: 'o1', title: 'Bathroom Makeover Sale', subtitle: 'Upgrade your bathroom with stylish essentials.', discount_text: 'SPECIAL STORE OFFERS', code: 'KALIKA10', active: true, image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=85' }, { id: 'o2', title: 'Everything for a Better Bathroom', subtitle: 'Ask us about bundle pricing on selected fittings.', discount_text: 'VALUE COMBOS', code: 'BUNDLE', active: true, image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85' }];
+function money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN') }
+function waLink(text, phone = env('VITE_STORE_WHATSAPP', '918477992808')) { return `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}` }
+const pageSeo = {
+    home: ['Kalika Sanitary Store | Sanitary Ware & Bathroom Fittings in Hapur', 'Shop sanitary ware, toilets, taps, showers and plumbing accessories at Kalika Sanitary Store in Hapur.'],
+    shop: ['Shop Sanitary Ware & Bathroom Fittings | Kalika Sanitary Store', 'Browse bathrooms fittings, toilets, taps, showers and plumbing products in Hapur.'],
+    cart: ['Your Cart | Kalika Sanitary Store', 'Review your selected sanitary ware and bathroom fitting products before WhatsApp checkout.'],
+    plumbers: ['Find Plumbers & Local Services in Hapur | Kalika Sanitary Store', 'Find verified local plumber, interior and property services available in Hapur.'],
+    about: ['About Kalika Sanitary Store | Hapur', 'Learn about Kalika Sanitary Store, your local sanitary ware and bathroom fitting store in Hapur.'],
+    account: ['My Account | Kalika Sanitary Store', 'Manage your Kalika Sanitary Store account and orders.'],
+    admin: ['Admin Dashboard | Kalika Sanitary Store', 'Kalika Sanitary Store management dashboard.']
+};
+function App() {
+    const [session, setSession] = useState(null), [profile, setProfile] = useState(null), [products, setProducts] = useState(demoProducts), [plumbers, setPlumbers] = useState(demoPlumbers), [offers, setOffers] = useState(demoOffers), [coupons, setCoupons] = useState([]), [cart, setCart] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('kalika-cart') || '[]'); return Array.isArray(saved) ? saved : [] } catch { return [] } }), [page, setPage] = useState('home'), [query, setQuery] = useState(''), [category, setCategory] = useState('All'), [menu, setMenu] = useState(false), [authOpen, setAuthOpen] = useState(false), [authMode, setAuthMode] = useState('login'), [notice, setNotice] = useState(''), [busy, setBusy] = useState(false), [orders, setOrders] = useState([]), [distance, setDistance] = useState('1'), [couponCode, setCouponCode] = useState(''), [appliedCoupon, setAppliedCoupon] = useState(null);
+    const isAdmin = profile?.app_metadata?.role === 'admin';
+    useEffect(() => { localStorage.setItem('kalika-cart', JSON.stringify(cart)) }, [cart]);
+    useEffect(() => {
+        const [title, description] = pageSeo[page] || pageSeo.home;
+        document.title = title;
+        const meta = document.querySelector('meta[name="description"]');
+        if (meta) meta.setAttribute('content', description);
+        let canonical = document.querySelector('link[rel="canonical"]');
+        if (!canonical) {
+            canonical = document.createElement('link');
+            canonical.setAttribute('rel', 'canonical');
+            document.head.appendChild(canonical);
+        }
+        const siteUrl = String(import.meta.env.VITE_SITE_URL || '').replace(/\/$/, '');
+        canonical.setAttribute('href', siteUrl || window.location.origin + '/');
+    }, [page]);
+    useEffect(() => { if (!isConfigured) return; supabase.auth.getSession().then(({ data }) => setSession(data.session)); const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s)); return () => subscription.unsubscribe() }, []);
+    useEffect(() => { if (!session) { setProfile(null); return } setProfile(session.user); }, [session]);
+    const load = async () => { if (!isConfigured) return; const [p, l, o, c] = await Promise.all([supabase.from('products').select('*').order('created_at', { ascending: false }), supabase.from('plumbers').select('*').order('name'), supabase.from('offers').select('*').order('created_at', { ascending: false }), supabase.from('coupons').select('*').order('expires_at')]); const failed = [p, l, o, c].find(r => r.error); if (failed) { notify(`Could not load store data: ${failed.error.message}`); return } if (p.data) setProducts(p.data); if (l.data) setPlumbers(l.data); if (o.data) setOffers(o.data); if (c.data) setCoupons(c.data) };
+    useEffect(() => { load() }, [session]);
+    const notify = (s) => { setNotice(s); setTimeout(() => setNotice(''), 3500) };
+    const add = (p) => { setCart(old => { const found = old.find(x => x.id === p.id); return found ? old.map(x => x.id === p.id ? { ...x, qty: x.qty + 1 } : x) : [...old, { ...p, qty: 1 }] }); notify('Added to your cart') };
+    const changeQty = (id, d) => setCart(old => old.map(x => x.id === id ? { ...x, qty: Math.max(1, x.qty + d) } : x));
+    const remove = (id) => setCart(old => old.filter(x => x.id !== id));
+    const total = cart.reduce((s, x) => s + x.price * x.qty, 0), count = cart.reduce((s, x) => s + x.qty, 0);
+    const distanceValue = Number(distance);
+    const deliveryFee = !Number.isFinite(distanceValue) || distanceValue <= 0 || distanceValue > 5 ? null : distanceValue <= 1 ? 0 : distanceValue <= 2 ? 50 : 150;
+    const couponCurrent = appliedCoupon && appliedCoupon.active && total >= Number(appliedCoupon.minimum_order || 0) && new Date(`${appliedCoupon.expires_at}T23:59:59`) >= new Date();
+    const appliedDiscount = couponCurrent ? Math.min(total, appliedCoupon.discount_type === 'percent' ? total * Number(appliedCoupon.discount_value) / 100 : Number(appliedCoupon.discount_value)) : 0;
+    const payable = total - appliedDiscount + (deliveryFee || 0);
+    const filtered = useMemo(() => products.filter(p => (category === 'All' || p.category === category) && (`${p.name} ${p.category}`.toLowerCase().includes(query.toLowerCase()))), [products, category, query]);
+    const categories = ['All', ...new Set(products.map(p => p.category).filter(Boolean))];
+    const orderText = () => `Hello Kalika Sanitary Store! I would like to place an order:\n\n${cart.map(x => `${x.name} x ${x.qty} — ${money(x.price * x.qty)}`).join('\n')}\n\nItems: ${money(total)}${appliedDiscount ? `\nCoupon ${appliedCoupon.code}: -${money(appliedDiscount)}` : ''}\nDelivery (${distance} km): ${deliveryFee === null ? 'Not available' : deliveryFee ? money(deliveryFee) : 'Free'}\nTotal: ${money(payable)}\nName: ${session?.user?.user_metadata?.full_name || ''}\nDelivery address: \nPlease confirm availability and delivery.`;
+    const checkout = async () => {
+        if (!cart.length || deliveryFee === null || busy) return;
+        const phone = env('VITE_STORE_WHATSAPP', '918477992808');
+        if (!phone || phone.includes('XXXXXXXX')) { notify('Set VITE_STORE_WHATSAPP in Netlify environment variables first.'); return }
+        setBusy(true);
+        const popup = window.open(waLink(orderText(), phone), '_blank');
+        if (!popup) { setBusy(false); notify('Allow pop-ups to open WhatsApp. Your cart is unchanged.'); return }
+        popup.opener = null;
+        setCart([]);
+        setAppliedCoupon(null);
+        setCouponCode('');
+        notify('WhatsApp opened. Your cart has been cleared.');
+        try {
+            if (isConfigured && session) {
+                const { error } = await supabase.from('orders').insert({ user_id: session.user.id, items: cart.map(x => ({ product_id: x.id, name: x.name, qty: x.qty, unit_price: x.price })), total: payable, status: 'whatsapp_pending' });
+                if (error) notify(`WhatsApp opened, but the order record could not be saved: ${error.message}`);
+            }
+        } catch (error) {
+            notify(`WhatsApp opened, but the order record could not be saved: ${error instanceof Error ? error.message : 'Unexpected error'}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+    const applyCoupon = () => { const coupon = coupons.find(c => c.code.toUpperCase() === couponCode.trim().toUpperCase() && c.active && new Date(`${c.expires_at}T23:59:59`) >= new Date()); if (!coupon) { notify('Coupon is invalid, inactive, or expired.'); setAppliedCoupon(null); return } if (total < Number(coupon.minimum_order || 0)) { notify(`Minimum order for this coupon is ${money(coupon.minimum_order)}.`); return } setAppliedCoupon(coupon); notify(`Coupon ${coupon.code} applied.`) };
+    const value = { session, profile, isAdmin, products, plumbers, offers, coupons, cart, setCart, page, setPage, notify, add, changeQty, remove, total, count, orders, setOrders, load, busy, setBusy, setAuthOpen, setAuthMode, distance, setDistance, deliveryFee, couponCode, setCouponCode, appliedCoupon, setAppliedCoupon, appliedDiscount, payable, applyCoupon };
+    return <C.Provider value={value}><div className="app"><div className="topbar"><div className="wrap topinner"><span><MapPin size={14} />{env('VITE_STORE_ADDRESS', 'Swarg Asharm Road near Railway line Hapur')}</span><span className="topright"><Phone size={14} />{env('VITE_STORE_PHONE', '+91 8477992808')}</span></div></div><header className="header"><div className="wrap nav"><button className="mobilemenu iconbtn" onClick={() => setMenu(!menu)} aria-label="Toggle menu">{menu ? <X /> : <Menu />}</button><button className="brand" onClick={() => setPage('home')}><img src="/kalika-logo.png" /><span><b>KALIKA</b><small>SANITARY STORE</small></span></button><nav className={menu ? 'navlinks show' : 'navlinks'}><button onClick={() => { setPage('home'); setMenu(false) }}>Home</button><button onClick={() => { setPage('shop'); setMenu(false) }}>Shop</button><button onClick={() => { setPage('plumbers'); setMenu(false) }}>Find a Plumber</button><button onClick={() => { setPage('about'); setMenu(false) }}>About Us</button></nav><div className="navactions"><button className="iconbtn" onClick={() => setPage('shop')} aria-label="Search"><Search /></button><button className="iconbtn cartbtn" onClick={() => setPage('cart')} aria-label="Cart"><ShoppingBag /><i>{count}</i></button>{session ? <button className="account" onClick={() => setPage(isAdmin ? 'admin' : 'account')}><UserRound size={17} /><span>Account</span></button> : <button className="login" onClick={() => setAuthOpen(true)}>Login / Sign up</button>}</div></div></header>
+        {page === 'home' && <Home />}{page === 'shop' && <Shop filtered={filtered} categories={categories} category={category} setCategory={setCategory} query={query} setQuery={setQuery} />}{page === 'cart' && <Cart checkout={checkout} />}{page === 'plumbers' && <Plumbers />}{page === 'about' && <About />}{page === 'account' && <Account />}{page === 'admin' && <Admin />}
+        <Footer /><a className="floatwa" href={waLink('Hello Kalika Sanitary Store, I need assistance.')} target="_blank" rel="noreferrer"><MessageCircle /> <span>Chat with us</span></a>{notice && <div className="toast"><CheckCircle2 size={18} />{notice}</div>}{authOpen && <AuthModal close={() => setAuthOpen(false)} mode={authMode} setMode={setAuthMode} />}</div></C.Provider>
+}
+function Home() { const { products, offers, add, setPage } = useApp(); return <><section className="hero"><div className="wrap heroGrid"><div className="heroText"><span className="eyebrow"><Droplets size={15} /> BETTER HOME. BETTER LIFE.</span><h1>Make every space<br /><em>feel beautiful.</em></h1><p>Discover quality sanitary ware, bathroom fittings and plumbing essentials for your home.</p><div className="heroBtns"><button className="primary" onClick={() => setPage('shop')}>Explore Products <ArrowRight size={17} /></button><button className="secondary" onClick={() => setPage('plumbers')}>Find a Plumber</button></div><div className="trust"><span><ShieldCheck /> Quality products</span><span><Truck /> Helpful service</span><span><Star /> Trusted store</span></div></div><div className="heroImage"><img src="https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=90" /><div className="heroBadge"><b>Quality</b><small>for every home</small></div></div></div></section><section className="promoStrip"><div className="wrap promoInner"><span><Truck /> HOME DELIVERY · WITHIN 5 KM</span><b>Free up to 1 km · ₹50 up to 2 km · ₹150 up to 5 km.</b><button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, please confirm home delivery availability and charges for my address.'), '_blank', 'noopener,noreferrer')}>Delivery details <ArrowRight size={15} /></button></div></section><section className="wrap benefits"><div><ShieldCheck /><span><b>Quality you can trust</b><small>Carefully selected products</small></span></div><div><Truck /><span><b>Personal assistance</b><small>We help you choose right</small></span></div><div><MessageCircle /><span><b>Easy WhatsApp orders</b><small>Quick order confirmation</small></span></div><div><Wrench /><span><b>Plumber connections</b><small>Find local professionals</small></span></div></section><section className="section wrap offersSection"><div className="sectionHead"><div><span className="eyebrow">LIMITED-TIME DEALS</span><h2>Offers made for your home</h2><p>Ask our team about current prices, combo deals and availability.</p></div></div><div className="offerGrid">{(offers || []).filter(o => o.active !== false).map(o => <article className="offerCard" key={o.id} style={{ backgroundImage: `linear-gradient(90deg,rgba(5,35,69,.91),rgba(5,35,69,.18)),url(${o.image || 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1000&q=80'})` }}><span>{o.discount_text || 'SPECIAL OFFER'}</span><h3>{o.title}</h3><p>{o.subtitle}</p><button onClick={() => window.open(waLink(`Hello Kalika Sanitary Store, I am interested in offer: ${o.title} (${o.code || 'No code'}). Please share details.`), '_blank', 'noopener,noreferrer')}>Enquire now <ArrowRight size={15} /></button></article>)}</div></section><section className="section wrap"><div className="sectionHead"><div><span className="eyebrow">OUR COLLECTION</span><h2>Shop popular products</h2><p>Thoughtful essentials for your bathroom and home.</p></div><button className="textlink" onClick={() => setPage('shop')}>View all products <ArrowRight size={16} /></button></div><div className="productGrid">{products.filter(p => p.featured).slice(0, 4).map(p => <ProductCard key={p.id} p={p} />)}</div></section><section className="plumberCta"><div className="wrap ctaInner"><div><span className="eyebrow light">NEED INSTALLATION HELP?</span><h2>Find the right plumber<br />for your home.</h2><p>Verified professional contacts are available after mobile OTP sign-in.</p></div><button className="whitebtn" onClick={() => setPage('plumbers')}>Explore professionals <ArrowRight size={17} /></button></div></section><section className="section wrap"><div className="sectionHead centered"><div><span className="eyebrow">THE KALIKA PROMISE</span><h2>Good products. Helpful people.</h2><p>We make it easier to choose the right fittings for your space.</p></div></div><div className="promiseGrid"><div><span>01</span><h3>Right choices</h3><p>Explore practical options for different spaces and budgets.</p></div><div><span>02</span><h3>Simple ordering</h3><p>Send your selected items directly to us on WhatsApp.</p></div><div><span>03</span><h3>Local support</h3><p>Find plumber contact details and discuss your requirements.</p></div></div></section></> }
+function ProductCard({ p }) { const { add } = useApp(); const available = p.in_stock !== false; return <article className="product"><div className="productImg"><img src={p.image || 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=800&q=80'} alt={p.name} />{p.featured && <span className="tag">POPULAR</span>}<span className={available ? 'stockTag' : 'stockTag unavailable'}>{available ? 'IN STOCK' : 'OUT OF STOCK'}</span>{available && <button className="quickadd" onClick={() => add(p)} aria-label={'Add ' + p.name}><Plus /></button>}</div><div className="productInfo"><small>{p.category}</small><h3>{p.name}</h3><div className="price">{money(p.price)}</div><button className="addBtn" disabled={!available} onClick={() => add(p)}>{available ? <>Add to cart <ShoppingBag size={15} /></> : 'Currently unavailable'}</button></div></article> }
+function Shop({ filtered, categories, category, setCategory, query, setQuery }) { return <main className="wrap page"><div className="pageTitle"><span className="eyebrow">KALIKA COLLECTION</span><h1>Shop all products</h1><p>Find sanitary ware and fittings for your space.</p></div><div className="shopTools"><div className="searchbox"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products..." /></div><div className="chips">{categories.map(c => <button className={category === c ? 'chip active' : 'chip'} key={c} onClick={() => setCategory(c)}>{c}</button>)}</div></div>{filtered.length ? <div className="productGrid">{filtered.map(p => <ProductCard key={p.id} p={p} />)}</div> : <div className="empty"><Package /><h3>No products found</h3><p>Try another search or category.</p></div>}</main> }
+function Cart({ checkout }) { const { cart, total, changeQty, remove, setPage, distance, setDistance, deliveryFee, couponCode, setCouponCode, appliedCoupon, setAppliedCoupon, appliedDiscount, payable, applyCoupon, busy } = useApp(); return <main className="wrap page"><div className="pageTitle"><span className="eyebrow">YOUR SELECTION</span><h1>Shopping cart</h1><p>Review your items before sending your order.</p></div>{!cart.length ? <div className="empty"><ShoppingBag /><h3>Your cart is empty</h3><p>Explore our collection and add products you like.</p><button className="primary" onClick={() => setPage('shop')}>Browse products</button></div> : <div className="cartLayout"><div className="cartItems">{cart.map(x => <div className="cartItem" key={x.id}><img src={x.image} alt="" /><div className="cartItemInfo"><b>{x.name}</b><small>{x.category}</small><strong>{money(x.price)}</strong></div><div className="qty"><button aria-label="Decrease quantity" onClick={() => changeQty(x.id, -1)}><Minus /></button><b>{x.qty}</b><button aria-label="Increase quantity" onClick={() => changeQty(x.id, 1)}><Plus /></button></div><button className="remove" aria-label={`Remove ${x.name}`} onClick={() => remove(x.id)}><Trash2 /></button></div>)}</div><aside className="summary"><h3>Order summary</h3><div><span>Items ({cart.reduce((a, x) => a + x.qty, 0)})</span><b>{money(total)}</b></div><label className="deliveryChoice">Delivery distance (km)<input type="number" min="0.1" max="10" step="0.1" value={distance} onChange={e => setDistance(e.target.value)} /></label><div><span>Delivery charge</span><b>{deliveryFee === null ? 'Not available' : deliveryFee ? money(deliveryFee) : 'Free'}</b></div><div className="couponEntry"><input aria-label="Coupon code" value={couponCode} onChange={e => setCouponCode(e.target.value)} placeholder="Enter coupon code" /><button onClick={applyCoupon}>Apply</button></div>{appliedCoupon && <div><span>{appliedCoupon.code} discount</span><b>-{money(appliedDiscount)} <button className="clearCoupon" onClick={() => setAppliedCoupon(null)}>Remove</button></b></div>}<hr /><div className="grand"><span>Estimated total</span><b>{money(payable)}</b></div><p>{deliveryFee === null ? 'Delivery is currently available only within 5 km.' : 'Final availability, delivery and payment details will be confirmed by our store team.'}</p><button className="whatsappBtn" disabled={deliveryFee === null || busy} onClick={checkout}><MessageCircle /> {busy ? 'Opening WhatsApp…' : 'Order on WhatsApp'}</button><small className="secureNote"><ShieldCheck /> Your cart clears after WhatsApp opens; tap Send there to place the enquiry.</small></aside></div>}</main> }
+function Plumbers() { const { plumbers, session, setAuthOpen } = useApp(); const [filter, setFilter] = useState('all'); const visible = plumbers.filter(p => p.service_type === filter || filter === 'all'); const labels = { plumber: 'Plumber', interior: 'Interior designer', property_dealer: 'Property dealer' }; return <main className="wrap page"><div className="pageTitle"><span className="eyebrow">LOCAL PROFESSIONALS</span><h1>Local experts for your home</h1><p>Plumbers, interior professionals and property dealers, verified by the store.</p></div>{!session ? <div className="empty"><Lock /><h3>Sign in to view professional contacts</h3><p>We show phone numbers and reviews only to SMS-verified customers.</p><button className="primary" onClick={() => setAuthOpen(true)}>Login with mobile OTP</button></div> : <><div className="chips serviceFilters">{['all', 'plumber', 'interior', 'property_dealer'].map(type => <button key={type} className={filter === type ? 'chip active' : 'chip'} onClick={() => setFilter(type)}>{type === 'all' ? 'All services' : labels[type]}</button>)}</div>{visible.length ? <div className="plumberGrid">{visible.map(p => <article className="plumberCard" key={p.id}><div className="plumbIcon">{p.service_type === 'property_dealer' ? <Building2 /> : p.service_type === 'interior' ? <Heart /> : <Wrench />}</div><div><h3>{p.name}</h3><span className="plumbSpec">{labels[p.service_type] || 'Plumbing services'} · {p.speciality || 'Local service'}</span></div><p><MapPin /> {p.area || 'Service area not specified'}</p>{p.rating > 0 && <p><Star /> {Number(p.rating).toFixed(1)} / 5</p>}{p.reviews && <blockquote className="professionalReview">“{p.reviews}”</blockquote>}<p>{p.experience || 'Contact the store for experience details.'}</p>{p.phone && <div className="plumberActions"><a href={`tel:${p.phone}`}><Phone /> Call</a><a href={waLink(`Hello ${p.name}, I found your contact on Kalika Sanitary Store. I need ${labels[p.service_type]?.toLowerCase() || 'professional'} service.`, p.phone)} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a></div>}</article>)}</div> : <div className="empty"><Wrench /><h3>No professionals listed yet</h3><p>Our store team will add verified local service contacts here.</p></div>}</>}</main> }
+function About() { return <main className="wrap page aboutPage"><span className="eyebrow">ABOUT KALIKA</span><h1>Better Home. Better Life.</h1><p>Kalika Sanitary Store helps customers discover sanitary ware, bathroom fittings and plumbing essentials. Browse products, build your cart and send your enquiry directly to our store on WhatsApp.</p><div className="aboutCards"><div><Droplets /><h3>Sanitary essentials</h3><p>Products for modern bathrooms and homes.</p></div><div><Heart /><h3>Customer first</h3><p>Friendly support to help you make informed choices.</p></div><div><Wrench /><h3>Local connections</h3><p>Verified plumbers, interior professionals and property dealers are listed for signed-in customers.</p></div></div><section className="builderContact"><span className="eyebrow">BUILDERS & HOME PROJECTS</span><h2>Planning a new home or renovation?</h2><p>Contact our store for sanitary product selections, builder enquiries and local professional connections.</p><a className="primary" href={waLink('Hello Kalika Sanitary Store, I am a builder / planning a home project. Please contact me about product and project requirements.')} target="_blank" rel="noreferrer"><MessageCircle /> Contact our team</a><p className="aboutContact"><Phone /> {env('VITE_STORE_PHONE', '+91 8477992808')} <span>·</span> <MapPin /> {env('VITE_STORE_ADDRESS', 'Swarg Asharm Road near Railway line Hapur')}</p></section></main> }
+function Footer() { const { setPage } = useApp(); return <footer className="footer"><div className="wrap footerGrid"><div className="footerBrand"><div className="brand footerLogo"><img src="/kalika-logo.png" /><span><b>KALIKA</b><small>SANITARY STORE</small></span></div><p>Quality sanitary ware and bathroom essentials for better homes.</p></div><div><h4>Explore</h4><button onClick={() => setPage('shop')}>Shop products</button><button onClick={() => setPage('plumbers')}>Find a plumber</button><button onClick={() => setPage('about')}>About us</button></div><div><h4>Contact</h4><p><Phone /> {env('VITE_STORE_PHONE', '+91 8477992808')}</p><p><MapPin /> {env('VITE_STORE_ADDRESS', 'Swarg Asharm Road near Railway line Hapur')}</p><a href={waLink('Hello Kalika Sanitary Store!')} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp us</a></div></div><div className="wrap copyright">© {new Date().getFullYear()} Kalika Sanitary Store. All rights reserved.</div></footer> }
+function AuthModal({ close, mode, setMode }) {
+    const { notify, setPage } = useApp();
+    const [phone, setPhone] = useState('');
+    const [otp, setOtp] = useState('');
+    const [name, setName] = useState('');
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [loginMethod, setLoginMethod] = useState('phone');
+    const [otpSent, setOtpSent] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const fullPhone = `+91${phone.replace(/\D/g, '').slice(-10)}`;
+
+    const requestOtp = async event => {
+        event.preventDefault();
+        if (!isConfigured) { notify('Configure Supabase and enable Phone OTP/SMS first. See README.md'); return }
+        if (!/^[6-9]\d{9}$/.test(phone.replace(/\D/g, '').slice(-10))) { notify('Enter a valid 10-digit Indian mobile number.'); return }
+        if (mode === 'signup' && !name.trim()) { notify('Enter your name to continue.'); return }
+        setBusy(true);
+        const { error } = await supabase.auth.signInWithOtp({ phone: fullPhone, options: { shouldCreateUser: mode === 'signup', data: { full_name: name.trim() } } });
+        setBusy(false);
+        if (error) { notify(error.message); return }
+        setOtpSent(true);
+        notify(`Verification code sent to ${fullPhone}.`);
+    };
+
+    const verifyOtp = async event => {
+        event.preventDefault();
+        if (!/^\d{6}$/.test(otp)) { notify('Enter the 6-digit verification code.'); return }
+        setBusy(true);
+        const { data, error } = await supabase.auth.verifyOtp({ phone: fullPhone, token: otp, type: 'sms' });
+        if (error) { setBusy(false); notify(error.message); return }
+        const displayName = name.trim() || data.user.user_metadata?.full_name || 'Customer';
+        if (mode === 'signup' && name.trim()) {
+            const { error: metadataError } = await supabase.auth.updateUser({ data: { full_name: displayName } });
+            if (metadataError) { setBusy(false); notify(`Verified, but profile update failed: ${metadataError.message}`); return }
+        }
+        const { error: profileError } = await supabase.from('customer_profiles').upsert({ id: data.user.id, full_name: displayName, phone: fullPhone, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        setBusy(false);
+        if (profileError) { notify(`Mobile verified, but customer profile could not be saved: ${profileError.message}`); return }
+        notify('Mobile number verified. Welcome!');
+        close();
+    };
+
+    const signInAdmin = async event => {
+        event.preventDefault();
+        if (!isConfigured) { notify('Configure Supabase first. See README.md'); return }
+        setBusy(true);
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+            if (error) { notify(`Admin sign-in failed: ${error.message}`); return }
+            if (data.user?.app_metadata?.role !== 'admin') {
+                const { error: signOutError } = await supabase.auth.signOut();
+                if (signOutError) { notify(`This account is not an admin, and sign-out failed: ${signOutError.message}`); return }
+                notify('This account does not have admin access. Assign the admin role in Supabase first.');
+                return;
+            }
+            setPage('admin');
+            notify('Admin signed in.');
+            close();
+        } catch (error) {
+            notify(`Admin sign-in failed: ${error instanceof Error ? error.message : 'Unexpected error'}`);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    const changeMode = nextMode => {
+        setMode(nextMode);
+        setOtpSent(false);
+        setOtp('');
+    };
+
+    return <div className="modalShade" onClick={close}>
+        <div className="modal" onClick={event => event.stopPropagation()}>
+            <button className="modalClose" onClick={close} aria-label="Close"><X /></button>
+            <div className="modalIcon">{loginMethod === 'admin' ? <Lock /> : <Phone />}</div>
+            <h2>{loginMethod === 'admin' ? 'Admin sign in' : otpSent ? 'Verify your mobile' : mode === 'login' ? 'Login with mobile OTP' : 'Create your account'}</h2>
+            <p>{loginMethod === 'admin'
+                ? 'Use the email and password of an account assigned the admin role in Supabase.'
+                : otpSent ? `Enter the SMS code sent to ${fullPhone}.` : 'We will send a one-time verification code to your Indian mobile number.'}</p>
+            {loginMethod === 'admin' ? <form onSubmit={signInAdmin}>
+                <label>Email address<input type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} /></label>
+                <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /></label>
+                <button className="primary full" disabled={busy}>{busy ? 'Signing in...' : 'Sign in as admin'} <Lock size={16} /></button>
+                <button type="button" className="secondary full" disabled={busy} onClick={() => setLoginMethod('phone')}>Back to mobile login</button>
+            </form> : <>
+                {!otpSent ? <form onSubmit={requestOtp}>
+                    {mode === 'signup' && <label>Full name<input required maxLength="100" value={name} onChange={event => setName(event.target.value)} placeholder="Your name" /></label>}
+                    <label>Mobile number<input type="tel" inputMode="numeric" autoComplete="tel-national" maxLength="10" required value={phone} onChange={event => setPhone(event.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile number" /></label>
+                    <button className="primary full" disabled={busy}>{busy ? 'Sending code...' : 'Send OTP'} <ArrowRight /></button>
+                </form> : <form onSubmit={verifyOtp}>
+                    <label>6-digit OTP<input type="text" inputMode="numeric" autoComplete="one-time-code" maxLength="6" required value={otp} onChange={event => setOtp(event.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Enter verification code" /></label>
+                    <button className="primary full" disabled={busy}>{busy ? 'Verifying...' : 'Verify and continue'} <ShieldCheck /></button>
+                    <button type="button" className="secondary full" disabled={busy} onClick={() => { setOtpSent(false); setOtp('') }}>Change mobile number</button>
+                </form>}
+                <div className="switchAuth">{mode === 'login' ? "New to Kalika?" : 'Already registered?'} <button onClick={() => changeMode(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? 'Create account' : 'Login'}</button></div>
+                {mode === 'login' && <div className="adminLoginLink"><button type="button" onClick={() => setLoginMethod('admin')}><Lock size={14} /> Admin login with email</button></div>}
+            </>}
+        </div>
+    </div>;
+}
+function Account() { const { session, setPage } = useApp(); const [profile, setProfile] = useState(null); useEffect(() => { if (!session || !isConfigured) return; supabase.from('customer_profiles').select('full_name,phone').eq('id', session.user.id).maybeSingle().then(({ data, error }) => { if (error) console.error('Could not load customer profile:', error.message); else setProfile(data) }) }, [session]); return <main className="wrap page"><div className="pageTitle"><span className="eyebrow">YOUR PROFILE</span><h1>My account</h1></div><div className="accountBox"><UserRound /><h3>{profile?.full_name || session?.user?.user_metadata?.full_name || 'Welcome'}</h3><p>{profile?.phone || session?.user?.phone}</p><p>Your mobile number is verified. Professional contact details are available while signed in.</p><button className="secondary" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) { console.error('Could not sign out:', error.message); return } setPage('home') }}><LogOut /> Sign out</button></div></main> }
+function Admin() {
+    const { isAdmin, products, plumbers, offers, coupons, load, notify } = useApp();
+    const [tab, setTab] = useState('products');
+    const [editing, setEditing] = useState(null);
+    const [orders, setOrders] = useState([]);
+    const [customers, setCustomers] = useState([]);
+    const [uploading, setUploading] = useState(false);
+    const blank = { name: '', category: 'Wash Basins', price: '', description: '', image: '', featured: false, in_stock: true, active: true, phone: '', area: '', speciality: '', experience: '', service_type: 'plumber', rating: '0', reviews: '', title: '', subtitle: '', discount_text: 'SPECIAL OFFER', code: '', discount_type: 'fixed', discount_value: '', minimum_order: '0', expires_at: '' };
+    const [form, setForm] = useState(blank);
+    const names = { products: 'product', plumbers: 'professional', offers: 'offer', coupons: 'coupon' };
+
+    useEffect(() => {
+        if (!isAdmin || !isConfigured) return;
+        Promise.all([
+            supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(100),
+            supabase.from('customer_profiles').select('id,full_name,phone,created_at').order('created_at', { ascending: false }).limit(5000)
+        ]).then(([ordersResult, customersResult]) => {
+            if (ordersResult.error) notify(`Could not load orders: ${ordersResult.error.message}`);
+            else setOrders(ordersResult.data || []);
+            if (customersResult.error) notify(`Could not load customer records: ${customersResult.error.message}`);
+            else setCustomers(customersResult.data || []);
+        });
+    }, [isAdmin, tab]);
+
+    if (!isAdmin) return <main className="wrap page"><div className="empty"><Lock /><h2>Admin access required</h2><p>Sign in with an account assigned the admin role.</p></div></main>;
+    const reset = () => { setEditing(null); setForm(blank) };
+    const startEdit = record => { setEditing(record.id); setForm({ ...blank, ...record }) };
+    const table = tab === 'plumbers' ? 'plumbers' : tab;
+    const uploadPhoto = async file => {
+        if (!file) return;
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+            notify('Choose a JPG, PNG or WebP image smaller than 5 MB.');
+            return;
+        }
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').slice(-100);
+        setUploading(true);
+        try {
+            const path = `${crypto.randomUUID()}-${safeName}`;
+            const { error } = await supabase.storage.from('product-images').upload(path, file, { contentType: file.type, upsert: false });
+            if (error) { notify(`Photo upload failed: ${error.message}`); return }
+            const { data } = supabase.storage.from('product-images').getPublicUrl(path);
+            setForm(current => ({ ...current, image: data.publicUrl }));
+            notify('Photo uploaded.');
+        } catch (error) {
+            notify(`Photo upload failed: ${error instanceof Error ? error.message : 'Unexpected error'}`);
+        } finally {
+            setUploading(false);
+        }
+    };
+    const save = async event => {
+        event.preventDefault();
+        let payload;
+        if (tab === 'products') payload = { name: form.name.trim(), category: form.category.trim(), price: Number(form.price), description: form.description, image: form.image, featured: !!form.featured, in_stock: !!form.in_stock, active: !!form.active };
+        else if (tab === 'plumbers') payload = { name: form.name.trim(), phone: form.phone.trim(), area: form.area, speciality: form.speciality, experience: form.experience, service_type: form.service_type, rating: Number(form.rating), reviews: form.reviews, active: !!form.active };
+        else if (tab === 'offers') payload = { title: form.title.trim(), subtitle: form.subtitle, discount_text: form.discount_text, code: form.code.trim(), image: form.image, active: !!form.active };
+        else payload = { code: form.code.trim().toUpperCase(), discount_type: form.discount_type, discount_value: Number(form.discount_value), minimum_order: Number(form.minimum_order || 0), expires_at: form.expires_at, active: !!form.active };
+        if (tab === 'products' && (!Number.isFinite(payload.price) || payload.price < 0)) { notify('Enter a valid product price.'); return }
+        if (tab === 'coupons' && (!payload.discount_value || payload.discount_value <= 0 || !payload.expires_at)) { notify('Enter a valid discount and expiry date.'); return }
+        const request = editing ? supabase.from(table).update(payload).eq('id', editing) : supabase.from(table).insert(payload);
+        const { error } = await request;
+        if (error) { notify(`Could not save ${names[tab]}: ${error.message}`); return }
+        notify(`${names[tab]} saved.`);
+        reset();
+        await load();
+    };
+    const removeRecord = async id => {
+        if (!window.confirm(`Permanently delete this ${names[tab]}?`)) return;
+        const { error } = await supabase.from(table).delete().eq('id', id);
+        if (error) { notify(`Could not delete ${names[tab]}: ${error.message}`); return }
+        notify(`${names[tab]} deleted.`);
+        await load();
+    };
+    const exportCustomers = () => {
+        const safeCell = value => {
+            const text = String(value || '');
+            const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+            return `"${safe.replace(/"/g, '""')}"`;
+        };
+        const rows = [['Name', 'Mobile number', 'Joined'], ...customers.map(c => [c.full_name, c.phone, new Date(c.created_at).toLocaleDateString('en-IN')])];
+        const csv = `\uFEFF${rows.map(row => row.map(safeCell).join(',')).join('\r\n')}`;
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'kalika-customers.csv';
+        link.click();
+        URL.revokeObjectURL(url);
+    };
+    const records = tab === 'products' ? products : tab === 'plumbers' ? plumbers : tab === 'offers' ? offers : coupons;
+    const recordName = record => tab === 'offers' ? record.title : tab === 'coupons' ? record.code : record.name;
+    const recordDetail = record => tab === 'products' ? `${money(record.price)} · ${record.category} · ${record.in_stock === false ? 'Out of stock' : 'In stock'}` : tab === 'plumbers' ? `${record.service_type} · ${record.phone || 'No phone'} · ${record.area || ''}` : tab === 'offers' ? `${record.discount_text || 'Offer'} · ${record.active ? 'Running' : 'Hidden'}` : `${record.discount_type === 'percent' ? `${record.discount_value}%` : money(record.discount_value)} off · expires ${record.expires_at} · ${record.active ? 'Active' : 'Paused'}`;
+    const tabs = [['products', 'Products', <Package key="p" />], ['plumbers', 'Services', <Users key="s" />], ['offers', 'Ads & offers', <Star key="o" />], ['coupons', 'Coupons', <Tag key="c" />], ['orders', 'Orders', <ShoppingBag key="r" />], ['customers', 'Customers', <Download key="u" />]];
+    return <main className="wrap page adminPage">
+        <div className="pageTitle"><span className="eyebrow">STORE MANAGEMENT</span><h1>Admin dashboard</h1><p>Manage catalogue, local services, promotions, coupons and customer contacts.</p></div>
+        <div className="adminTabs">{tabs.map(([id, label, icon]) => <button key={id} className={tab === id ? 'selected' : ''} onClick={() => { setTab(id); reset() }}>{icon}{label}</button>)}</div>
+        {tab === 'orders' ? <div className="adminList"><h3>WhatsApp order requests</h3>{orders.map(order => <div className="adminRow" key={order.id}><div><b>{money(order.total)}</b><small>{order.status} · {new Date(order.created_at).toLocaleString()}</small><small>{(order.items || []).map(item => `${item.name} × ${item.qty}`).join(', ')}</small></div></div>)}{!orders.length && <p>No saved orders yet.</p>}</div>
+            : tab === 'customers' ? <div className="adminList"><div className="customerExportHead"><div><h3>Verified customers ({customers.length})</h3><p>Names and mobile numbers are saved after OTP verification.</p></div><button className="primary" onClick={exportCustomers}><Download /> Export Excel-compatible CSV</button></div>{customers.slice(0, 100).map(customer => <div className="adminRow" key={customer.id}><div><b>{customer.full_name}</b><small>{customer.phone} · {new Date(customer.created_at).toLocaleDateString('en-IN')}</small></div></div>)}{customers.length > 100 && <p>Showing latest 100. Export includes up to 5,000 verified customers.</p>}{!customers.length && <p>No verified customers yet.</p>}</div>
+            : <div className="adminLayout">
+                <form className="adminForm" onSubmit={save}>
+                    <h3>{editing ? 'Edit' : 'Add'} {names[tab]}</h3>
+                    {tab === 'products' && <>
+                        <label>Name<input required maxLength="160" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+                        <label>Category<input required maxLength="80" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} /></label>
+                        <label>Price (INR)<input type="number" min="0" step="0.01" required value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></label>
+                        <label>Product photo<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading} onChange={e => uploadPhoto(e.target.files?.[0])} /></label>
+                        {uploading && <small className="muted">Uploading photo…</small>}
+                        <label>Or image URL<input type="url" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} placeholder="https://..." /></label>
+                        {form.image && <img className="adminImagePreview" src={form.image} alt="Product preview" />}
+                        <label>Description<textarea maxLength="1000" value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></label>
+                        <label className="check"><input type="checkbox" checked={!!form.featured} onChange={e => setForm({ ...form, featured: e.target.checked })} /> Featured product</label>
+                        <label className="check"><input type="checkbox" checked={!!form.in_stock} onChange={e => setForm({ ...form, in_stock: e.target.checked })} /> Available / in stock</label>
+                    </>}
+                    {tab === 'plumbers' && <>
+                        <label>Service type<select value={form.service_type} onChange={e => setForm({ ...form, service_type: e.target.value })}><option value="plumber">Plumber</option><option value="interior">Interior designer</option><option value="property_dealer">Property dealer</option></select></label>
+                        <label>Name<input required maxLength="120" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></label>
+                        <label>Contact number<input type="tel" required maxLength="20" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} /></label>
+                        <label>Service area<input maxLength="120" value={form.area} onChange={e => setForm({ ...form, area: e.target.value })} /></label>
+                        <label>Speciality<input maxLength="120" value={form.speciality} onChange={e => setForm({ ...form, speciality: e.target.value })} /></label>
+                        <label>Experience / details<input maxLength="240" value={form.experience} onChange={e => setForm({ ...form, experience: e.target.value })} /></label>
+                        <label>Rating (0–5)<input type="number" min="0" max="5" step="0.1" value={form.rating} onChange={e => setForm({ ...form, rating: e.target.value })} /></label>
+                        <label>Review<textarea maxLength="500" value={form.reviews} onChange={e => setForm({ ...form, reviews: e.target.value })} /></label>
+                    </>}
+                    {tab === 'offers' && <>
+                        <label>Ad / offer headline<input required maxLength="160" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} /></label>
+                        <label>Description<input maxLength="300" value={form.subtitle} onChange={e => setForm({ ...form, subtitle: e.target.value })} /></label>
+                        <label>Badge text<input maxLength="50" value={form.discount_text} onChange={e => setForm({ ...form, discount_text: e.target.value })} /></label>
+                        <label>Promo code<input maxLength="40" value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} /></label>
+                        <label>Banner image URL<input type="url" value={form.image} onChange={e => setForm({ ...form, image: e.target.value })} /></label>
+                    </>}
+                    {tab === 'coupons' && <>
+                        <label>Coupon code<input required maxLength="32" value={form.code} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} /></label>
+                        <label>Discount type<select value={form.discount_type} onChange={e => setForm({ ...form, discount_type: e.target.value })}><option value="fixed">Fixed amount (₹)</option><option value="percent">Percentage (%)</option></select></label>
+                        <label>Discount value<input type="number" min="0.01" max={form.discount_type === 'percent' ? '100' : undefined} step="0.01" required value={form.discount_value} onChange={e => setForm({ ...form, discount_value: e.target.value })} /></label>
+                        <label>Minimum cart value (₹)<input type="number" min="0" step="1" value={form.minimum_order} onChange={e => setForm({ ...form, minimum_order: e.target.value })} /></label>
+                        <label>Expiry date<input type="date" required min={new Date().toISOString().slice(0, 10)} value={form.expires_at} onChange={e => setForm({ ...form, expires_at: e.target.value })} /></label>
+                    </>}
+                    {tab !== 'coupons' && <label className="check"><input type="checkbox" checked={form.active !== false} onChange={e => setForm({ ...form, active: e.target.checked })} /> Visible / running on website</label>}
+                    {tab === 'coupons' && <label className="check"><input type="checkbox" checked={form.active !== false} onChange={e => setForm({ ...form, active: e.target.checked })} /> Coupon active</label>}
+                    <button className="primary full" disabled={uploading}>{editing ? 'Update' : 'Save'} {names[tab]}</button>
+                    {editing && <button type="button" className="secondary full" onClick={reset}>Cancel edit</button>}
+                </form>
+                <div className="adminList"><h3>Existing {tab === 'plumbers' ? 'services' : tab}</h3>{records.map(record => <div className="adminRow" key={record.id}><div><b>{recordName(record)}</b><small>{recordDetail(record)}</small></div><div className="rowActions"><button onClick={() => startEdit(record)}>Edit</button><button className="danger" onClick={() => removeRecord(record.id)}>Delete</button></div></div>)}{!records.length && <p>No records yet.</p>}</div>
+            </div>}
+    </main>;
+}
+createRoot(document.getElementById('root')).render(<App />);
