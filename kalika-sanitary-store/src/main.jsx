@@ -101,15 +101,156 @@ function App() {
 }
 function Home() {
     const { products, offers, setPage, settings } = useApp();
+    const activeOffers = offers.filter(offer => offer.active !== false);
+    const adFallbacks = [
+        { title: 'Bathroom upgrade', subtitle: 'Basin, tap and shower fittings for a fresh new look.', discount_text: 'BATHROOM ESSENTIALS', image: 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1000&q=85' },
+        { title: 'Find your perfect tap', subtitle: 'Explore stylish and reliable taps for every room.', discount_text: 'TAPS & MIXERS', image: 'https://images.unsplash.com/photo-1604709177225-055f99402ea3?auto=format&fit=crop&w=1000&q=85' },
+        { title: 'Build it right', subtitle: 'Ask us about pipes and fittings for your project.', discount_text: 'PIPES & FITTINGS', image: 'https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=1000&q=85' },
+        { title: 'Drainage that works', subtitle: 'Get help choosing drainage and plumbing essentials.', discount_text: 'DRAINAGE SOLUTIONS', image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1000&q=85' }
+    ];
+    const adBanners = [...activeOffers.slice(0, 4), ...adFallbacks.slice(0, Math.max(0, 4 - activeOffers.length))];
+    const tickerItems = activeOffers.length
+        ? activeOffers.map(offer => `${offer.discount_text || 'STORE OFFER'} · ${offer.title}${offer.subtitle ? ` — ${offer.subtitle}` : ''}`)
+        : ['Ask us about bathroom combos', 'Pipes and fittings for your project', 'Talk to us about drainage solutions'];
     return <>
         <section className="hero"><div className="wrap heroGrid"><div className="heroText"><span className="eyebrow"><Droplets size={15} /> BETTER HOME. BETTER LIFE.</span>{settings.showHomeHeading && <h1>Make every space<br /><em>feel beautiful.</em></h1>}<p>Discover quality sanitary ware, bathroom fittings and plumbing essentials for your home.</p><div className="heroBtns"><button className="primary" onClick={() => setPage('shop')}>Explore Products <ArrowRight size={17} /></button><button className="secondary" onClick={() => setPage('plumbers')}>Find a Plumber</button></div><div className="trust"><span><ShieldCheck /> Quality products</span><span><Truck /> Helpful service</span><span><Star /> Trusted store</span></div></div><div className="heroImage"><img src="https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1200&q=90" /><div className="heroBadge"><b>Quality</b><small>for every home</small></div></div></div></section>
         <section className="promoStrip"><div className="wrap promoInner"><span><Truck /> HOME DELIVERY · WITHIN 5 KM</span><b>Free up to 1 km · ₹50 up to 2 km · ₹150 up to 5 km.</b><button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, please confirm home delivery availability and charges for my address.'), '_blank', 'noopener,noreferrer')}>Delivery details <ArrowRight size={15} /></button></div></section>
         <section className="wrap benefits"><div><ShieldCheck /><span><b>Quality you can trust</b><small>Carefully selected products</small></span></div><div><Truck /><span><b>Personal assistance</b><small>We help you choose right</small></span></div><div><MessageCircle /><span><b>Easy WhatsApp orders</b><small>Quick order confirmation</small></span></div><div><Wrench /><span><b>Plumber connections</b><small>Find local professionals</small></span></div></section>
-        {settings.showOffers && <section className="section wrap offersSection"><div className="sectionHead"><div><span className="eyebrow">LIMITED-TIME DEALS</span><h2>Offers made for your home</h2><p>Ask our team about current prices, combo deals and availability.</p></div></div><div className="offerGrid">{(offers || []).filter(o => o.active !== false).map(o => <article className="offerCard" key={o.id} style={{ backgroundImage: `linear-gradient(90deg,rgba(5,35,69,.91),rgba(5,35,69,.18)),url(${o.image || 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1000&q=80'})` }}><span>{o.discount_text || 'SPECIAL OFFER'}</span><h3>{o.title}</h3><p>{o.subtitle}</p><button onClick={() => window.open(waLink(`Hello Kalika Sanitary Store, I am interested in offer: ${o.title} (${o.code || 'No code'}). Please share details.`), '_blank', 'noopener,noreferrer')}>Enquire now <ArrowRight size={15} /></button></article>)}</div></section>}
+        <HouseWaterFlow />
+        {settings.showOffers && <>
+            <section className="offerTicker" aria-label="Current offers">
+                <span className="tickerLabel"><Tag size={15} /> OFFERS</span>
+                <div className="tickerViewport"><div className="tickerTrack">
+                    {[...tickerItems, ...tickerItems].map((item, index) => <span className="tickerItem" key={`${index}-${item}`}><i />{item}</span>)}
+                </div></div>
+            </section>
+            <section className="section wrap offersSection">
+                <div className="sectionHead"><div><span className="eyebrow">LIMITED-TIME DEALS</span><h2>Offers made for your home</h2><p>Thoughtful combos for bathrooms, kitchens and plumbing projects. Ask us for current product availability and a quote.</p></div></div>
+                <div className="comboGrid">
+                    <article className="comboCard comboBathroom" style={{ backgroundImage: "linear-gradient(90deg,rgba(5,35,69,.94),rgba(5,35,69,.42)),url('https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=1000&q=85')" }}>
+                        <span className="comboKicker"><Bath size={15} /> COMPLETE THE BATHROOM</span><h3>Bathroom Refresh Combo</h3><p>Basin + tap + shower fittings</p>
+                        <button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, please suggest a bathroom refresh combo with a basin, tap and shower fittings. Share available products and a quote.'), '_blank', 'noopener,noreferrer')}>Ask for this combo <ArrowRight size={15} /></button>
+                    </article>
+                    <article className="comboCard comboKitchen" style={{ backgroundImage: "linear-gradient(90deg,rgba(5,35,69,.94),rgba(5,35,69,.42)),url('https://images.unsplash.com/photo-1604709177225-055f99402ea3?auto=format&fit=crop&w=1000&q=85')" }}>
+                        <span className="comboKicker"><Droplets size={15} /> MADE FOR YOUR KITCHEN</span><h3>Kitchen Water Combo</h3><p>Sink tap + connectors + pipe fittings</p>
+                        <button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, please suggest a kitchen water combo with a sink tap, connectors and pipe fittings. Share available products and a quote.'), '_blank', 'noopener,noreferrer')}>Ask for this combo <ArrowRight size={15} /></button>
+                    </article>
+                    <article className="comboCard comboDrainage" style={{ backgroundImage: "linear-gradient(90deg,rgba(5,35,69,.94),rgba(5,35,69,.42)),url('https://images.unsplash.com/photo-1607472586893-edb57bdc0e39?auto=format&fit=crop&w=1000&q=85')" }}>
+                        <span className="comboKicker"><Wrench size={15} /> PLAN YOUR PIPEWORK</span><h3>Pipe & Drainage Combo</h3><p>Supply pipes + joints + drainage essentials</p>
+                        <button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, I need a pipe and drainage combo for my home project. Please help me choose the right pipes, joints and drainage essentials.'), '_blank', 'noopener,noreferrer')}>Ask for this combo <ArrowRight size={15} /></button>
+                    </article>
+                </div>
+            </section>
+            <section className="section wrap adSection">
+                <div className="sectionHead"><div><span className="eyebrow">KALIKA STORE</span><h2>Ideas for every home project</h2><p>Explore featured products and ask our team what suits your space.</p></div></div>
+                <div className="adBannerGrid">{adBanners.map((banner, index) => <article className={`adBanner adBanner${index + 1}`} key={`${banner.title}-${index}`} style={{ backgroundImage: `linear-gradient(90deg,rgba(4,31,59,.86),rgba(4,31,59,.16)),url('${banner.image || adFallbacks[index].image}')` }}>
+                    <span>{banner.discount_text || 'KALIKA SANITARY STORE'}</span><h3>{banner.title}</h3><p>{banner.subtitle || 'Ask our team for details and availability.'}</p>
+                    <button onClick={() => window.open(waLink(`Hello Kalika Sanitary Store, I am interested in ${banner.title}. Please share details and current availability.`), '_blank', 'noopener,noreferrer')}>Explore <ArrowRight size={14} /></button>
+                </article>)}</div>
+            </section>
+        </>}
         {settings.showProducts && <section className="section wrap"><div className="sectionHead"><div><span className="eyebrow">OUR COLLECTION</span><h2>Shop popular products</h2><p>Thoughtful essentials for your bathroom and home.</p></div><button className="textlink" onClick={() => setPage('shop')}>View all products <ArrowRight size={16} /></button></div><div className="productGrid">{products.filter(p => p.featured && p.active !== false).slice(0, 4).map(p => <ProductCard key={p.id} p={p} />)}</div></section>}
         {settings.showProfessionalServices && <section className="plumberCta"><div className="wrap ctaInner"><div><span className="eyebrow light">NEED INSTALLATION HELP?</span><h2>Find the right plumber<br />for your home.</h2><p>Local professional contacts are available to everyone.</p></div><button className="whitebtn" onClick={() => setPage('plumbers')}>Explore professionals <ArrowRight size={17} /></button></div></section>}
         <section className="section wrap"><div className="sectionHead centered"><div><span className="eyebrow">THE KALIKA PROMISE</span><h2>Good products. Helpful people.</h2><p>We make it easier to choose the right fittings for your space.</p></div></div><div className="promiseGrid"><div><span>01</span><h3>Right choices</h3><p>Explore practical options for different spaces and budgets.</p></div><div><span>02</span><h3>Simple ordering</h3><p>Send your selected items directly to us on WhatsApp.</p></div><div><span>03</span><h3>Local support</h3><p>Find plumber contact details and discuss your requirements.</p></div></div></section>
     </>;
+}
+function HouseWaterFlow() {
+    return <section className="waterJourney">
+        <div className="wrap">
+            <div className="waterJourneyHead">
+                <span className="eyebrow"><Droplets size={15} /> SMART WATER. HEALTHY HOME.</span>
+                <h2>Follow the water through your home</h2>
+                <p>From the incoming supply to your taps, and safely away through the drain.</p>
+            </div>
+            <div className="waterDiagram">
+                <svg className="houseWaterSvg" viewBox="0 0 1100 560" role="img" aria-labelledby="waterDiagramTitle waterDiagramDesc">
+                    <title id="waterDiagramTitle">How water supply and drainage work in a house</title>
+                    <desc id="waterDiagramDesc">Water enters from the municipal supply, fills an underground tank, is pumped into the rooftop tank, flows to kitchen and bathroom taps and shower, then wastewater exits through the drainage pipe.</desc>
+                    <defs>
+                        <linearGradient id="tankWater" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#80ddff" /><stop offset="1" stopColor="#21a7e4" /></linearGradient>
+                        <linearGradient id="wallShade" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#edf5fa" /></linearGradient>
+                    </defs>
+                    <path className="groundLine" d="M25 450H1060" />
+
+                    <g className="diagramTag" transform="translate(30 255)">
+                        <rect width="138" height="34" rx="17" /><text x="69" y="22" textAnchor="middle">CITY WATER SUPPLY</text>
+                    </g>
+                    <path className="pipeBase supplyPipe" d="M25 410H113V366" />
+                    <path className="flowLine" d="M25 410H113V366" />
+                    <g className="undergroundTank">
+                        <path d="M76 365h155v79H76z" />
+                        <path className="tankWaterFill" d="M81 397h145v42H81z" />
+                        <path className="tankWave" d="M82 397q16-8 32 0t32 0t32 0t32 0t32 0" />
+                        <text x="153" y="425" textAnchor="middle">UNDERGROUND</text>
+                        <text x="153" y="439" textAnchor="middle">WATER TANK</text>
+                    </g>
+                    <g className="pumpUnit" transform="translate(255 377)">
+                        <rect width="70" height="69" rx="12" />
+                        <circle cx="35" cy="31" r="17" />
+                        <path d="M30 20l15 11-15 11z" />
+                        <text x="35" y="61" textAnchor="middle">PUMP</text>
+                    </g>
+                    <path className="pipeBase supplyPipe" d="M231 410H255M325 410V135H720" />
+                    <path className="flowLine pumpFlow" d="M231 410H255M325 410V135H720" />
+
+                    <path className="houseWall" d="M370 185L660 57l300 128v264H370z" />
+                    <path className="roofLine" d="M345 190L660 48l315 142" />
+                    <path className="houseFloor" d="M370 316H960M650 190V448M810 190V316" />
+                    <path className="houseGround" d="M350 450H980" />
+                    <g className="roomLabel"><text x="500" y="214">KITCHEN</text><text x="710" y="214">BATHROOM</text><text x="865" y="214">SHOWER</text><text x="730" y="343">BATHROOM</text></g>
+
+                    <g className="roofTank" transform="translate(720 61)">
+                        <path d="M0 13q0-12 12-12h92q12 0 12 12v67q0 11-12 11H12Q0 91 0 80z" />
+                        <path className="roofWaterFill" d="M4 48h108v31q0 8-9 8H13q-9 0-9-8z" />
+                        <path className="tankWave" d="M5 48q13-7 26 0t26 0t26 0t26 0" />
+                        <text x="58" y="31" textAnchor="middle">ROOFTOP</text><text x="58" y="43" textAnchor="middle">STORAGE TANK</text>
+                    </g>
+                    <path className="pipeBase supplyPipe" d="M800 152V181H842V383" />
+                    <path className="flowLine gravityFlow" d="M800 152V181H842V383" />
+                    <path className="pipeBase supplyPipe" d="M842 245H530M842 245H714M842 245H894M842 382H714" />
+                    <path className="flowLine branchFlow" d="M842 245H530M842 245H714M842 245H894M842 382H714" />
+
+                    <g className="fixture kitchenFixture" transform="translate(492 245)">
+                        <path d="M0 0h67v13q0 16-16 16H16Q0 29 0 13zM20 0v-9q0-12 12-12h8" />
+                        <path className="waterDrop" d="M41 8q-8 10 0 13q8-3 0-13z" />
+                    </g>
+                    <g className="fixture basinFixture" transform="translate(684 245)">
+                        <path d="M0 0h60v11q0 16-14 16H14Q0 27 0 11zM18 0v-8q0-12 12-12h6" />
+                        <path className="waterDrop" d="M38 7q-8 10 0 13q8-3 0-13z" />
+                    </g>
+                    <g className="fixture showerFixture" transform="translate(874 236)">
+                        <path d="M0 12q0-27 27-27h6M28-15v10M22-5h19M24 0l-2 6M33 0l-1 6M42 0l-1 6" />
+                        <path className="waterDrop" d="M22 12q-6 8 0 10q6-2 0-10zM34 12q-6 8 0 10q6-2 0-10zM44 12q-6 8 0 10q6-2 0-10z" />
+                    </g>
+                    <g className="fixture lowerBasin" transform="translate(684 379)">
+                        <path d="M0 0h60v10q0 15-14 15H14Q0 25 0 10zM18 0v-8q0-12 12-12h6" />
+                        <path className="waterDrop" d="M38 7q-8 10 0 13q8-3 0-13z" />
+                    </g>
+
+                    <path className="drainBase" d="M525 274V478H1030M714 272V478M894 267V478M714 404V478" />
+                    <path className="drainFlow" d="M525 274V478H1030M714 272V478M894 267V478M714 404V478" />
+                    <g className="drainOutlet" transform="translate(1012 461)">
+                        <path d="M0 17h45M7 17V4h31v13M12 4v-9h21v9" />
+                        <path d="M13 10h19M13 14h19" />
+                    </g>
+                    <g className="diagramTag" transform="translate(875 505)">
+                        <rect width="176" height="34" rx="17" /><text x="88" y="22" textAnchor="middle">WASTEWATER TO DRAIN</text>
+                    </g>
+
+                    <g className="flowCallout" transform="translate(48 310)"><circle r="14" /><text y="4" textAnchor="middle">1</text><text className="calloutText" x="22" y="4">Supply enters</text></g>
+                    <g className="flowCallout" transform="translate(332 171)"><circle r="14" /><text y="4" textAnchor="middle">2</text><text className="calloutText" x="22" y="4">Pump sends water up</text></g>
+                    <g className="flowCallout" transform="translate(846 83)"><circle r="14" /><text y="4" textAnchor="middle">3</text><text className="calloutText" x="22" y="4">Stored overhead</text></g>
+                </svg>
+            </div>
+            <div className="waterSteps">
+                <div><span>01</span><b>Supply & storage</b><p>Incoming water is stored safely in a ground-level tank.</p></div>
+                <div><span>02</span><b>Pump to the roof</b><p>A motor pumps water up to the overhead tank.</p></div>
+                <div><span>03</span><b>Flow to every tap</b><p>Pipes distribute water to the kitchen, basin and shower.</p></div>
+                <div><span>04</span><b>Drain it right</b><p>Used water flows through separate waste pipes to the drain.</p></div>
+            </div>
+            <p className="waterJourneyNote"><Wrench size={15} /> Need pipes, fittings or help with a plumbing project? <button onClick={() => window.open(waLink('Hello Kalika Sanitary Store, I need help with home water supply, pipe fittings or drainage solutions.'), '_blank', 'noopener,noreferrer')}>Talk to our team <ArrowRight size={14} /></button></p>
+        </div>
+    </section>;
 }
 function ProductCard({ p }) { const { add } = useApp(); const available = p.in_stock !== false; return <article className="product"><div className="productImg"><img src={p.image || 'https://images.unsplash.com/photo-1620626011761-996317b8d101?auto=format&fit=crop&w=800&q=80'} alt={p.name} />{p.featured && <span className="tag">POPULAR</span>}<span className={available ? 'stockTag' : 'stockTag unavailable'}>{available ? 'IN STOCK' : 'OUT OF STOCK'}</span>{available && <button className="quickadd" onClick={() => add(p)} aria-label={'Add ' + p.name}><Plus /></button>}</div><div className="productInfo"><small>{p.category}</small><h3>{p.name}</h3><div className="price">{money(p.price)}</div><button className="addBtn" disabled={!available} onClick={() => add(p)}>{available ? <>Add to cart <ShoppingBag size={15} /></> : 'Currently unavailable'}</button></div></article> }
 function Shop({ filtered, categories, category, setCategory, query, setQuery }) { return <main className="wrap page"><div className="pageTitle"><span className="eyebrow">KALIKA COLLECTION</span><h1>Shop all products</h1><p>Find sanitary ware and fittings for your space.</p></div><div className="shopTools"><div className="searchbox"><Search /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search products..." /></div><div className="chips">{categories.map(c => <button className={category === c ? 'chip active' : 'chip'} key={c} onClick={() => setCategory(c)}>{c}</button>)}</div></div>{filtered.length ? <div className="productGrid">{filtered.map(p => <ProductCard key={p.id} p={p} />)}</div> : <div className="empty"><Package /><h3>No products found</h3><p>Try another search or category.</p></div>}</main> }
