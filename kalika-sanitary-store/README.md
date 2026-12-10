@@ -68,6 +68,7 @@ The WhatsApp, phone and address defaults are already included in the source code
 - Admin dashboard → Ads & offers lets you create, hide/show, edit and delete promotional banners. Active offers appear in the moving homepage offer strip and fill up to four advertising banners; remaining banner slots show store-service promotions. The homepage also has bathroom, kitchen and pipe/drainage combo enquiry cards. Coupons support fixed/percentage discounts, minimum cart totals, expiry dates, activation, and deletion.
 - Admin dashboard → Customers exports verified names and mobile numbers as an Excel-compatible CSV. Database access is restricted to that customer or a trusted admin.
 - Admin dashboard → Orders displays signed-in users' WhatsApp order requests saved in the database. Cart contents clear after WhatsApp opens; customers still need to tap Send in WhatsApp.
+- Store contact links in the footer open the phone dialer and Google Maps. In the cart, customers can enter a delivery address or explicitly share their current location; the location is saved in that browser and included in the WhatsApp order. Product cards display each item's current cart quantity and offer a direct cart link after adding.
 - Delivery is calculated from the customer's entered distance: up to 1 km free, over 1–2 km ₹50, over 2–5 km ₹150. Delivery outside 5 km is not offered by the site.
 
 ## 7) Security notes and limitations
