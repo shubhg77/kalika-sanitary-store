@@ -26,6 +26,14 @@ create table if not exists public.plumbers (
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
+create table if not exists public.storefront_settings (
+  id text primary key check (id = 'storefront'),
+  settings jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+insert into public.storefront_settings (id, settings)
+values ('storefront', '{"showLoginButton":false,"showSearchButton":true,"showCartButton":true,"showHomeHeading":true,"showProducts":true,"showOffers":true,"showProfessionalServices":true}'::jsonb)
+on conflict (id) do nothing;
 
 alter table public.products add column if not exists in_stock boolean not null default true;
 alter table public.plumbers add column if not exists service_type text not null default 'plumber';
@@ -72,6 +80,7 @@ create table if not exists public.orders (
 
 alter table public.products enable row level security;
 alter table public.plumbers enable row level security;
+alter table public.storefront_settings enable row level security;
 alter table public.orders enable row level security;
 alter table public.customer_profiles enable row level security;
 alter table public.coupons enable row level security;
@@ -89,9 +98,14 @@ create policy "Admins manage products" on public.products for all to authenticat
 
 drop policy if exists "Public can read active plumbers" on public.plumbers;
 drop policy if exists "Signed-in customers can read active plumbers" on public.plumbers;
-create policy "Signed-in customers can read active plumbers" on public.plumbers for select to authenticated using ((active = true and nullif(auth.jwt() ->> 'phone', '') is not null) or public.is_store_admin());
+create policy "Public can read active plumbers" on public.plumbers for select using (active = true or public.is_store_admin());
 drop policy if exists "Admins manage plumbers" on public.plumbers;
 create policy "Admins manage plumbers" on public.plumbers for all to authenticated using (public.is_store_admin()) with check (public.is_store_admin());
+
+drop policy if exists "Public can read storefront settings" on public.storefront_settings;
+create policy "Public can read storefront settings" on public.storefront_settings for select using (id = 'storefront');
+drop policy if exists "Admins manage storefront settings" on public.storefront_settings;
+create policy "Admins manage storefront settings" on public.storefront_settings for all to authenticated using (public.is_store_admin()) with check (public.is_store_admin());
 
 drop policy if exists "Customers read own orders" on public.orders;
 create policy "Customers read own orders" on public.orders for select to authenticated using (auth.uid() = user_id or public.is_store_admin());

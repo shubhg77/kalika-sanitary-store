@@ -63,14 +63,15 @@ The WhatsApp, phone and address defaults are already included in the source code
 
 ## 6) Admin usage
 - Add/update product: Admin dashboard → Products; edit price, category, stock availability, featured status, description, and upload JPG/PNG/WebP photos (up to 5 MB) to the `product-images` Storage bucket.
-- Admin dashboard → Services manages plumbers, interior professionals and property dealers, including phone, area, rating and review. Details are visible only to signed-in mobile users; never list a person's contact details without permission.
+- Admin dashboard → Services manages plumbers, interior professionals and property dealers, including phone, area, rating and review. Active contact details are public and do not require login; get permission before publishing personal numbers.
+- Admin dashboard → Website settings can show/hide the login/signup, search and cart header buttons, homepage heading, featured products, offers and plumber-services banner. Login/signup is hidden by default and settings are saved for all visitors.
 - Admin dashboard → Ads & offers lets you create, hide/show, edit and delete promotional banners. Coupons support fixed/percentage discounts, minimum cart totals, expiry dates, activation, and deletion.
 - Admin dashboard → Customers exports verified names and mobile numbers as an Excel-compatible CSV. Database access is restricted to that customer or a trusted admin.
 - Admin dashboard → Orders displays signed-in users' WhatsApp order requests saved in the database. Cart contents clear after WhatsApp opens; customers still need to tap Send in WhatsApp.
 - Delivery is calculated from the customer's entered distance: up to 1 km free, over 1–2 km ₹50, over 2–5 km ₹150. Delivery outside 5 km is not offered by the site.
 
 ## 7) Security notes and limitations
-- Database tables have Row Level Security (RLS). Public visitors can read active products, offers and coupons. Professional contact details and customer records require a verified phone session; customers can read only their own profile and orders. Admin writes/exports require the `role=admin` claim in trusted `app_metadata`.
+- Database tables have Row Level Security (RLS). Public visitors can read active products, offers, coupons, professional contact details and storefront visibility settings. Customer records require a verified phone session; customers can read only their own profile and orders. Admin writes/exports require the `role=admin` claim in trusted `app_metadata`.
 - Never use a service-role/secret key in browser code, GitHub, or Netlify `VITE_` variables.
 - Use a strong unique admin password, email verification, and protect access to the Supabase project itself. Turn on MFA for Supabase dashboard account where available.
 - WhatsApp is an order enquiry/handoff, not an online payment gateway. Customer is redirected to WhatsApp to send the message and your team confirms stock, delivery and payment. No card/payment data is collected by this site.
