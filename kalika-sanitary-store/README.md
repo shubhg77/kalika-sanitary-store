@@ -62,21 +62,24 @@ The WhatsApp, phone and address defaults are already included in the source code
 3. Configure environment variables in Netlify and redeploy after setting them.
 
 ## 6) Admin usage
-- Add/update product: Admin dashboard → Products; edit price, category, stock availability, featured status, description, and upload JPG/PNG/WebP photos (up to 5 MB) to the `product-images` Storage bucket.
+- Add/update product: Admin dashboard → Products; give each quality/variant a unique Product ID / SKU (or leave it blank for an automatic ID), set its quality, price, category, stock availability and featured status, description, and upload JPG/PNG/WebP photos (up to 5 MB) to the `product-images` Storage bucket. Search and orders include the SKU so different qualities of the same item are easy to tell apart.
 - Admin dashboard → Services manages plumbers, interior professionals and property dealers, including phone, area, rating and review. Active contact details are public and do not require login; get permission before publishing personal numbers.
 - Admin dashboard → Website settings can show/hide the login/signup, search and cart header buttons, homepage heading, featured products, offers and plumber-services banner. Login/signup is hidden by default and settings are saved for all visitors.
 - Admin dashboard → Ads & offers lets you create, hide/show, edit and delete promotional banners. Active offers appear in the moving homepage offer strip and fill up to four advertising banners; remaining banner slots show store-service promotions. The homepage also has bathroom, kitchen and pipe/drainage combo enquiry cards. Coupons support fixed/percentage discounts, minimum cart totals, expiry dates, activation, and deletion.
 - Admin dashboard → Customers exports verified names and mobile numbers as an Excel-compatible CSV. Database access is restricted to that customer or a trusted admin.
-- Admin dashboard → Orders displays signed-in users' WhatsApp order requests saved in the database. Cart contents clear after WhatsApp opens; customers still need to tap Send in WhatsApp.
+- Admin dashboard → Orders can record an order received by phone/WhatsApp, including customer contact/delivery details, product variants, delivery/discount amounts and payment status. Bills are non-GST bills (not tax invoices); the database assigns and stores sequential `KSS/YYYY/0001` bill numbers before PDF download.
+- Signed-in customer WhatsApp checkouts are saved as order requests. Cart contents clear after WhatsApp opens; customers still need to tap Send in WhatsApp. Guest WhatsApp enquiries are not automatically captured; record received guest orders from Admin → Orders.
+- Footer links open public Returns & Warranty and Privacy Policy pages. They explain eligible returns within 7 days, the 48-hour damaged/incorrect item report period, manufacturer-dependent warranty and the site's actual account, address and location handling.
+- Admin dashboard → Policies lets an admin edit, delete/unpublish, or recreate either public policy page. Public visitors can read policies but cannot change them. Policy text is stored as text; use `## Heading` on its own line to create a section heading.
 - Store contact links in the footer open the phone dialer and Google Maps. In the cart, customers can enter a delivery address or explicitly share their current location; the location is saved in that browser and included in the WhatsApp order. Product cards display each item's current cart quantity and offer a direct cart link after adding.
 - Delivery is calculated from the customer's entered distance: up to 1 km free, over 1–2 km ₹50, over 2–5 km ₹150. Delivery outside 5 km is not offered by the site.
 
 ## 7) Security notes and limitations
-- Database tables have Row Level Security (RLS). Public visitors can read active products, offers, coupons, professional contact details and storefront visibility settings. Customer records require a verified phone session; customers can read only their own profile and orders. Admin writes/exports require the `role=admin` claim in trusted `app_metadata`.
+- Database tables have Row Level Security (RLS). Public visitors can read active products, offers, coupons, professional contact details, public policies and storefront visibility settings. Customer records require a verified phone session; customers can read only their own profile and orders. Admin writes/exports require the `role=admin` claim in trusted `app_metadata`. Policy edits/deletes, manual guest order writes and bill numbering require this authenticated admin role.
 - Never use a service-role/secret key in browser code, GitHub, or Netlify `VITE_` variables.
 - Use a strong unique admin password, email verification, and protect access to the Supabase project itself. Turn on MFA for Supabase dashboard account where available.
 - WhatsApp is an order enquiry/handoff, not an online payment gateway. Customer is redirected to WhatsApp to send the message and your team confirms stock, delivery and payment. No card/payment data is collected by this site.
-- The initial order table is a request log, not a verified payment/order fulfilment system. Since WhatsApp opening is controlled by the visitor, a user may close the tab without sending the message. Confirm every order directly.
+- WhatsApp opening is controlled by the visitor, who may close the tab without sending the message. Confirm every order directly; payment status is recorded manually and is not payment gateway verification.
 - Before launch, replace demo products/photos and sample contact details with your actual catalogue, prices, store contact, address and real plumber contacts. Obtain permission before publishing plumber personal contact information.
 - This is a starter implementation, not a substitute for a security review before handling high-volume commerce or sensitive customer information.
 
@@ -98,13 +101,14 @@ The homepage now includes promotional offer cards and a home-delivery enquiry st
 - Products: create, view, edit, delete, set featured and visibility.
 - Plumbers: create, view, edit, delete, manage phone, service area, speciality and visibility.
 - Offers / promotional banners: create, view, edit, delete, manage headline, description, badge, offer code, banner image and visibility.
-- Orders: view WhatsApp-pending order records created by signed-in customers.
+- Orders: view WhatsApp-pending customer requests and records entered by the store team.
+- Orders: create manual records for received phone/WhatsApp orders, update payment status, and create/download a sequentially numbered non-GST PDF bill.
 
 Offer cards use WhatsApp enquiry links. Cart checkout calculates delivery and coupon discounts before opening WhatsApp. The distance is entered by the customer; confirm the actual route and final price with the store.
 
 ## Before launch
 
-1. Re-run the full updated `supabase/schema.sql` in the Supabase SQL Editor (it is designed to be re-run; it creates/updates tables, RLS policies and the product photo bucket).
+1. Re-run the full updated `supabase/schema.sql` in the Supabase SQL Editor (it is designed to be re-run; it creates/updates tables, product SKUs, order/bill columns and sequence, seeded policy pages, RLS policies and the product photo bucket).
 2. Add your real WhatsApp and phone numbers in Netlify environment variables.
 3. Add real stock, prices, product images and verified plumber contacts through Admin.
 4. Configure the first admin user's `app_metadata.role = "admin"` using a trusted Supabase Admin process. Never expose a service-role key in browser code.
